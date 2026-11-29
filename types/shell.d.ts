@@ -13,7 +13,7 @@ export type ArrayCommandExecOptions = CommonExecOptions & NodeSpawnOptions & { i
 export type NonEmptyString<T extends string> = '' extends T ? never : T;
 
 export default class Shell {
-  exec(command: '', options?: CommonExecOptions, context?: object | null): undefined;
+  exec(command: '', options?: StringCommandExecOptions, context?: object | null): undefined;
   exec<CommandLiteralType extends string>(
     command: NonEmptyString<CommandLiteralType>,
     options: StringCommandExecOptions & { write: false },
@@ -24,7 +24,11 @@ export default class Shell {
     options?: StringCommandExecOptions,
     context?: object | null
   ): Promise<string | undefined>;
-  exec(command: string, options?: CommonExecOptions, context?: object | null): undefined | Promise<string | undefined>;
+  exec(
+    command: string,
+    options?: StringCommandExecOptions,
+    context?: object | null
+  ): undefined | Promise<string | undefined>;
   exec(
     command: string[],
     options: ArrayCommandExecOptions & { write: false },

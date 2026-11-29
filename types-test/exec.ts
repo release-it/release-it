@@ -5,8 +5,13 @@ type StringOrUndefinedPromise = Promise<string | undefined>;
 type UndefinedOrStringOrUndefinedPromise = undefined | Promise<string | undefined>;
 type UndefinedOrStringPromise = undefined | Promise<string>;
 
+declare const configuredCommand: string;
+
 class Exec extends Plugin {
   override async bump() {
+    const configuredResult = this.exec(configuredCommand, { options: { cwd: '.' } });
+    assertType<Equals<typeof configuredResult, UndefinedOrStringOrUndefinedPromise>>();
+
     const emptyStringCommandResult = this.exec('');
     assertType<Equals<typeof emptyStringCommandResult, undefined>>();
 
@@ -56,7 +61,10 @@ class Exec extends Plugin {
 
 class ShellExec extends Plugin {
   override async bump() {
-    const emptyStringCommandResult = this.shell.exec('');
+    const configuredResult = this.shell.exec(configuredCommand, { cwd: '.' });
+    assertType<Equals<typeof configuredResult, UndefinedOrStringOrUndefinedPromise>>();
+
+    const emptyStringCommandResult = this.shell.exec('', { cwd: '.' });
     assertType<Equals<typeof emptyStringCommandResult, undefined>>();
 
     const stringCommandResult = this.shell.exec('echo "Executing command..."');

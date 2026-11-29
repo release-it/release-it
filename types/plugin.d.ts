@@ -118,6 +118,10 @@ export default class Plugin<PluginOptions = any, ContextType = GenericContextTyp
     { options, context }?: { options?: StringCommandExecOptions; context?: object | null }
   ): Promise<string | undefined>;
   exec(
+    command: string,
+    { options, context }?: { options?: StringCommandExecOptions; context?: object | null }
+  ): undefined | Promise<string | undefined>;
+  exec(
     command: string[],
     { options, context }: { options: ArrayCommandExecOptions & { write: false }; context?: object | null }
   ): undefined | Promise<string>;
