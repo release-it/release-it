@@ -14,9 +14,16 @@ function getTSConfig() {
 const tsConfig = getTSConfig();
 
 function execTypeTest(fileName) {
-  const cliParams = tsConfigToCliParams(tsConfig);
+  const args = [
+    '../node_modules/typescript/bin/tsc',
+    '--ignoreConfig',
+    '--pretty',
+    'false',
+    ...tsConfigToCliParams(tsConfig),
+    fileName
+  ];
   try {
-    childProcess.execSync(`npx tsc --ignoreConfig --pretty false ${cliParams.join(' ')} ${fileName}`, {
+    childProcess.execFileSync(process.execPath, args, {
       cwd: typeTestDir,
       encoding: 'utf8',
       windowsHide: true
