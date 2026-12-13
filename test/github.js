@@ -311,6 +311,61 @@ describe('github', () => {
     assert.equal(releaseUrl, 'https://github.com/user/repo/releases/tag/2.0.2');
   });
 
+  describe('releaseNotes object', () => {
+    const releaseNotes = {
+      commit: '* ${commit.subject} (${sha}){ - thanks @${author.login}!}',
+      excludeMatches: ['john']
+    };
+    const releaseName = 'Release ${tagName}';
+    const options = { increment: false, git, github: { pushRepo, tokenRef, release: true, releaseName, releaseNotes } };
+    const commits = [
+      { sha: 'b123456', commit: { message: 'Fix bug\n\nDetails' }, author: { login: 'jane' } },
+      { sha: 'c123456', commit: { message: 'Add feature' }, author: { login: 'john' } },
+      { sha: 'a123456', commit: { message: 'Release 2.0.1' }, author: { login: 'john' } }
+    ];
+    const body = '* Fix bug (b123456) - thanks @jane!\n* Add feature (c123456)';
+
+    test('should render commits since the latest tag', async t => {
+      const github = await factory(GitHub, { options });
+      const original = github.shell.exec.bind(github.shell);
+      t.mock.method(github.shell, 'exec', (...args) => {
+        if (toCommand(args[0]) === 'git describe --tags --match=* --abbrev=0') return Promise.resolve('2.0.0');
+        if (toCommand(args[0]) === 'git rev-list 2.0.0..HEAD --count') return Promise.resolve('3');
+        return original(...args);
+      });
+
+      interceptAuthentication(api);
+      interceptCollaborator(api);
+      api.get('/repos/user/repo/compare/2.0.0...HEAD', { status: 200, body: { commits } });
+      interceptCreate(api, { body: { tag_name: '2.0.0', name: 'Release 2.0.0', body } });
+
+      await runTasks(github);
+
+      assert(github.getContext('isReleased'));
+    });
+
+    test('should render commits between the previous and the latest tag if the latest tag is at HEAD', async t => {
+      const github = await factory(GitHub, { options });
+      const original = github.shell.exec.bind(github.shell);
+      t.mock.method(github.shell, 'exec', (...args) => {
+        if (toCommand(args[0]) === 'git describe --tags --match=* --abbrev=0') return Promise.resolve('2.0.1');
+        if (toCommand(args[0]) === 'git rev-list 2.0.1 --tags --max-count=1') return Promise.resolve('a123456');
+        if (toCommand(args[0]) === 'git describe --tags --abbrev=0 a123456^') return Promise.resolve('2.0.0');
+        if (toCommand(args[0]) === 'git rev-list 2.0.1..HEAD --count') return Promise.resolve('0');
+        return original(...args);
+      });
+
+      interceptAuthentication(api);
+      interceptCollaborator(api);
+      api.get('/repos/user/repo/compare/2.0.0...2.0.1', { status: 200, body: { commits } });
+      interceptCreate(api, { body: { tag_name: '2.0.1', name: 'Release 2.0.1', body } });
+
+      await runTasks(github);
+
+      assert(github.getContext('isReleased'));
+    });
+  });
+
   test('should create new release for unreleased tag', async t => {
     const options = {
       increment: false,
