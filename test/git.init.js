@@ -69,6 +69,30 @@ describe('git.init', () => {
     await assert.rejects(gitClient.init(), /No upstream configured for current branch/);
   });
 
+  test('should throw if push would fail', async () => {
+    const gitClient = await factory(Git, { options: { git } });
+    childProcess.execSync('git push', execOpts);
+    const other = mkTmpDir();
+    childProcess.execSync(`git clone ${bare} ${other}`, execOpts);
+    process.chdir(other);
+    gitAdd('line', 'file', 'Add line');
+    childProcess.execSync('git push', execOpts);
+    process.chdir(target);
+    await assert.rejects(gitClient.init(), /^Error: Git push would fail\.\n[\s\S]*\[rejected\]/);
+  });
+
+  test('should not check push if push is disabled', async () => {
+    const gitClient = await factory(Git, { options: { git: { ...git, push: false } } });
+    childProcess.execSync('git push', execOpts);
+    const other = mkTmpDir();
+    childProcess.execSync(`git clone ${bare} ${other}`, execOpts);
+    process.chdir(other);
+    gitAdd('line', 'file', 'Add line');
+    childProcess.execSync('git push', execOpts);
+    process.chdir(target);
+    await assert.doesNotReject(gitClient.init());
+  });
+
   test('should throw if there are no commits', async () => {
     const options = { git: { requireCommits: true } };
     const gitClient = await factory(Git, { options });

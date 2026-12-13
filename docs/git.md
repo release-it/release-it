@@ -192,6 +192,12 @@ example use case and how it can be handled using release-it:
 - The fix should be backported to v1, so a branch "v1" is made and the fix is cherry-picked.
 - The release of v1.x.x can be done while still in this branch using `release-it --no-git.requireUpstream`.
 
+### Push
+
+When `git.push` is enabled, release-it runs `git push --dry-run --no-verify` with the arguments of the push step. It
+stops the process if the remote is unreachable or would reject the push, for instance when the remote branch has commits
+that the local branch does not have.
+
 ### No commits
 
 By default, release-it does not check the number of commits upfront to prevent "empty" releases. Configure
