@@ -853,6 +853,94 @@ describe('github', () => {
     );
   });
 
+  describe('issues closed by merged pull requests', () => {
+    const setupComments = async (t, changelog, options = {}) => {
+      const comments = { submit: true, issue: 'Fixed in ${version}', pr: 'Included in ${version}' };
+      const github = await factory(GitHub, { options: { github: { tokenRef, comments }, ...options } });
+      github.setContext({ repo: { host, owner: 'user', project: 'repo' }, version: '6.56.0' });
+      github.config.setContext({ changelog });
+      const items = [{ number: 2574, node_id: 'PR_2574', body: 'Closes #2573' }];
+      t.mock.method(github.client.search, 'issuesAndPullRequests', async () => ({ data: { items } }));
+      const comment = t.mock.method(github.client.issues, 'createComment', async () => {});
+      return { github, comment };
+    };
+
+    const repository = { id: 'repo' };
+    const issue = {
+      number: 2573,
+      repository,
+      closed: true,
+      timelineItems: { nodes: [{ closer: { id: 'PR_2574' } }] }
+    };
+    const linkedIssues = (nodes, endCursor = null) => ({
+      id: 'PR_2574',
+      repository,
+      closingIssuesReferences: { nodes, pageInfo: { hasNextPage: Boolean(endCursor), endCursor } }
+    });
+
+    test('should comment only on issues the PR closed in this repository', async t => {
+      const { github, comment } = await setupComments(t, '* Add Nx production entries (#2574) (b6a9184)');
+      const nodes = [
+        issue,
+        { ...issue, number: 2, closed: false },
+        { ...issue, number: 3, repository: { id: 'other' } },
+        { ...issue, number: 4, timelineItems: { nodes: [{ closer: { id: 'PR_5' } }] } },
+        { ...issue, number: 6, timelineItems: { nodes: [{ closer: null }] } },
+        { ...issue, number: 7, timelineItems: { nodes: null } }
+      ];
+      api.post('/graphql', { status: 200, body: { data: { nodes: [linkedIssues(nodes)] } } });
+
+      await github.commentOnResolvedItems();
+
+      assert.deepEqual(
+        comment.mock.calls.map(call => call.arguments[0]),
+        [
+          { owner: 'user', repo: 'repo', issue_number: 2573, body: 'Fixed in 6.56.0' },
+          { owner: 'user', repo: 'repo', issue_number: 2574, body: 'Included in 6.56.0' }
+        ]
+      );
+    });
+
+    test('should preview linked issues across pages and changelog entries only once', async t => {
+      const { github, comment } = await setupComments(t, '* Fixes #2573 (b6a9184)', { 'dry-run': true });
+      const pages = [linkedIssues([issue], 'next'), linkedIssues([{ ...issue, number: 7 }])];
+      const query = t.mock.method(github.client, 'graphql', async () => ({ nodes: [pages.shift()] }));
+
+      await github.commentOnResolvedItems();
+
+      assert.deepEqual(
+        query.mock.calls.map(call => call.arguments[1]),
+        [
+          { ids: ['PR_2574'], after: undefined },
+          { ids: ['PR_2574'], after: 'next' }
+        ]
+      );
+      assert.deepEqual(
+        github.log.exec.mock.calls.map(call => call.arguments[0]),
+        [
+          'octokit issues.createComment (https://github.com/user/repo/issues/2573)',
+          'octokit issues.createComment (https://github.com/user/repo/issues/7)',
+          'octokit issues.createComment (https://github.com/user/repo/pull/2574)'
+        ]
+      );
+      assert.equal(comment.mock.callCount(), 0);
+    });
+
+    test('should keep changelog and PR comments if the linked issue lookup fails', async t => {
+      const { github, comment } = await setupComments(t, '* Fixes #8 (b6a9184)');
+      const data = { nodes: [linkedIssues(null)] };
+      api.post('/graphql', { status: 200, body: { data, errors: [{ message: 'Forbidden' }] } });
+
+      await github.commentOnResolvedItems();
+
+      assert.equal(github.log.warn.mock.callCount(), 1);
+      assert.deepEqual(
+        comment.mock.calls.map(call => call.arguments[0].issue_number),
+        [8, 2574]
+      );
+    });
+  });
+
   test('should ignore resolved issue references in HTML comments', () => {
     const issues = getResolvedIssuesFromChangelog(
       'github.com',

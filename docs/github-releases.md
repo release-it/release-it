@@ -255,8 +255,13 @@ To auto-create GitHub Discussion for the release on your GitHub project, you can
 
 ## Comments
 
-To submit a comment to each merged pull requests and closed issue that is part of the release, set
-`github.comments.submit` to `true`. Here are the default settings:
+Set `github.comments.submit` to `true` to comment on merged pull requests and closed issues in the release.
+
+release-it uses commit hashes in the changelog to find merged pull requests. It checks GitHub's GraphQL API for issues
+those pull requests closed in the same repository. It also looks for closing keywords such as `Fixes #123` in the
+changelog.
+
+This experimental feature is disabled by default.
 
 ```json
 {
@@ -275,8 +280,6 @@ Example comment:
 \:rocket: _This issue has been resolved in v15.10.0. See [Release 15.10.0][15] for release notes._
 
 This only works with `github.release: true` and not with [manual release via the web interface][9].
-
-Since this is an experimental feature, it's disabled by default for now. Set `github.comments: true` to enable.
 
 [1]: ./git.md
 [2]: https://github.com/release-it/release-it/releases
