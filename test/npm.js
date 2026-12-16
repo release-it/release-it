@@ -467,6 +467,7 @@ describe('npm', async () => {
     const exec = t.mock.method(npmClient.shell, 'exec', () => Promise.resolve());
     await runTasks(npmClient);
     assert.deepEqual(exec.mock.calls.at(-1).arguments[0], ['npm', 'stage', 'publish', '.', '--tag', 'latest']);
+    assert.equal(npmClient.log.log.mock.calls.at(-1).arguments[0], '🔗 https://www.npmjs.com');
   });
 
   test('should not pass --otp when staging (2FA happens at approval)', async t => {
@@ -485,16 +486,16 @@ describe('npm', async () => {
     assert.deepEqual(exec.mock.calls.at(-1).arguments[0], ['pnpm', 'stage', 'publish', '.', '--tag', 'latest']);
   });
 
-  test('should print the authenticated user staged-packages approval URL after stage publish', async t => {
+  test("should link to the authenticated user's staged packages in the release summary", async t => {
     for (const name of ['pkg', '@release-it/conventional-changelog', '@other-user/pkg']) {
       const npmClient = await factory(npm, { options: { npm: { stage: true } } });
       npmClient.setContext({ name, username: 'webpro' });
       t.mock.method(npmClient.shell, 'exec', () => Promise.resolve());
       await npmClient.publish();
-      assert.equal(
-        npmClient.log.log.mock.calls[0].arguments[0],
-        '📦 Staged, not yet published. Approve at https://www.npmjs.com/settings/webpro/staged-packages (or `npm stage approve`).'
-      );
+      const log = npmClient.log.log.mock;
+      assert.equal(log.calls[0].arguments[0], '📦 Staged. Approve with `npm stage approve`.');
+      npmClient.afterRelease();
+      assert.equal(log.calls[1].arguments[0], '🔗 https://www.npmjs.com/settings/webpro/staged-packages');
     }
   });
 
@@ -517,6 +518,8 @@ describe('npm', async () => {
       const npmClient = await factory(npm, { options: { ci: false, npm: { stage } }, container: { createPrompt } });
       npmClient.setContext({ name: '@release-it/conventional-changelog', tag });
       await npmClient.release();
+      npmClient.afterRelease();
+      assert.equal(npmClient.log.log.mock.callCount(), 0);
       assert.equal(createPrompt.mock.callCount(), 1);
       assert.deepEqual(createPrompt.mock.calls[0].arguments, ['confirm', { message, default: true }]);
     }
@@ -542,8 +545,10 @@ describe('npm', async () => {
       npmClient.setContext({ name: 'pkg', username: 'webpro' });
       t.mock.method(npmClient.shell, 'exec', exec);
       await npmClient.publish();
+      npmClient.afterRelease();
       const logged = npmClient.log.log.mock.calls.map(c => c.arguments[0]).join('\n');
       assert.match(logged, /Would stage \(dry-run\)/);
+      assert.doesNotMatch(logged, /🔗/);
       assert.match(logged, /settings\/webpro\/staged-packages/);
       assert.doesNotMatch(logged, /stage approve 71289309/);
     }
