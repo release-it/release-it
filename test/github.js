@@ -330,6 +330,8 @@ describe('github', () => {
       const original = github.shell.exec.bind(github.shell);
       t.mock.method(github.shell, 'exec', (...args) => {
         if (toCommand(args[0]) === 'git describe --tags --match=* --abbrev=0') return Promise.resolve('2.0.0');
+        if (toCommand(args[0]) === 'git rev-list 2.0.0 --tags --max-count=1') return Promise.resolve('d123456');
+        if (toCommand(args[0]) === 'git describe --tags --abbrev=0 d123456^') return Promise.resolve('1.9.9');
         if (toCommand(args[0]) === 'git rev-list 2.0.0..HEAD --count') return Promise.resolve('3');
         return original(...args);
       });

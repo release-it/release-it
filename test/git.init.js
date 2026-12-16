@@ -78,7 +78,7 @@ describe('git.init', () => {
     gitAdd('line', 'file', 'Add line');
     childProcess.execSync('git push', execOpts);
     process.chdir(target);
-    await assert.rejects(gitClient.init(), /^Error: Git push would fail\.\n[\s\S]*\[rejected\]/);
+    await assert.rejects(gitClient.init(), /^Error: Git push would fail\.\r?\n[\s\S]*\[rejected\]/);
   });
 
   test('should not check push if push is disabled', async () => {
