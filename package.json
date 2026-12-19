@@ -79,6 +79,7 @@
   "license": "MIT",
   "dependencies": {
     "@inquirer/prompts": "8.8.2",
+    "@mattbusel/throng-review": "git+https://github.com/Mattbusel/throng.git#fd6da3d9f99a845a6fd16a3b29255f2c13b6d314",
     "@octokit/rest": "22.0.1",
     "@phun-ky/typeof": "2.0.3",
     "async-retry": "1.3.3",
