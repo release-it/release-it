@@ -1,6 +1,6 @@
 import childProcess from 'node:child_process';
 import test, { beforeEach, describe } from 'node:test';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import Shell from '../lib/shell.js';
 import Git from '../lib/plugin/git/Git.js';
@@ -60,7 +60,18 @@ describe('git.init', () => {
   test('should throw if working dir is not clean', async () => {
     const gitClient = await factory(Git, { options: { git } });
     childProcess.execSync('rm file', execOpts);
-    await assert.rejects(gitClient.init(), /Working dir must be clean/);
+    await assert.rejects(gitClient.init(), /Working dir must be clean\.\s+First change: "file":1 \(HEAD\)/);
+  });
+
+  test('reports a staged line without printing the changed contents', async () => {
+    const gitClient = await factory(Git, { options: { git } });
+    writeFileSync('new file', '++private');
+    childProcess.execSync('git add "new file"', execOpts);
+    await assert.rejects(gitClient.init(), error => {
+      assert.match(error.message, /First change: "new file":1/);
+      assert.doesNotMatch(error.message, /private/);
+      return true;
+    });
   });
 
   test('should throw if no upstream is configured', async () => {
