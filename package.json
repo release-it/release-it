@@ -59,7 +59,6 @@
     "bin",
     "config",
     "lib",
-    "test",
     "schema",
     "types"
   ],
