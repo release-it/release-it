@@ -60,7 +60,8 @@
     "config",
     "lib",
     "schema",
-    "test/util",
+    "test/stub/shell.js",
+    "test/util/index.js",
     "types"
   ],
   "types": "./types/index.d.ts",
