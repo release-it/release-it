@@ -60,6 +60,7 @@
     "config",
     "lib",
     "schema",
+    "test/util",
     "types"
   ],
   "types": "./types/index.d.ts",
