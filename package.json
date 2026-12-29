@@ -48,9 +48,14 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./types/index.d.ts",
-      "import": "./lib/index.js",
-      "require": "./lib/index.js"
+      "import": {
+        "types": "./types/index.d.ts",
+        "default": "./lib/index.js"
+      },
+      "require": {
+        "types": "./types/index.d.cts",
+        "default": "./lib/index.js"
+      }
     },
     "./package.json": "./package.json",
     "./test/util/index.js": "./test/util/index.js"

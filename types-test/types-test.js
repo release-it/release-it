@@ -65,6 +65,8 @@ function typeTest(fileName, expectedError = null) {
 }
 
 describe('Type Declarations', () => {
+  typeTest('programmatic.ts');
+  typeTest('programmatic-cjs.cts');
   typeTest('empty-plugin.ts');
   typeTest('example-plugin.ts');
   typeTest('complex-plugin.ts');
